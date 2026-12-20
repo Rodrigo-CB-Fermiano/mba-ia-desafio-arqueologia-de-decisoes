@@ -1,0 +1,34 @@
+!include https://raw.githubusercontent.com/plantuml-office/C4-PlantUML/master/C4_Container.puml
+
+title Horalis — Containers (C2)
+
+Person(recepcionista, "Recepcionista da clínica")
+Person(profissional, "Profissional da saúde")
+Person(paciente, "Paciente")
+
+System_Boundary(horalis, "Horalis") {
+    Container(nginx, "nginx", "Reverse proxy e servidor de arquivos estáticos", "nginx 1.27")
+    Container(phpApp, "Aplicação Laravel (PHP-FPM)", "Painel web em Blade + API REST /api/v1", "PHP 8.2, Laravel 10")
+    Container(worker, "Worker de filas", "Consome a fila Redis (notificacoes, default)", "PHP, Laravel Queue")
+    Container(scheduler, "Scheduler", "Executa o schedule:work a cada minuto", "PHP, Laravel Scheduler")
+    ContainerDb(postgres, "PostgreSQL (RDS)", "Banco único, schema public, multi-tenancy por tenant_id", "PostgreSQL 16")
+    ContainerDb(redis, "Redis (ElastiCache)", "Fila de jobs, sessões, cache", "Redis 7")
+    Container(s3, "S3 (ou MinIO em dev)", "Armazenamento de anexos, URL pré-assinada", "S3 / S3-compatível")
+}
+
+System_Ext(appPaciente, "App do Paciente", "Cliente móvel da API /api/v1", "React Native")
+System_Ext(whatsapp, "WhatsApp Cloud API (Meta)", "Lembretes por WhatsApp (canal principal)", "HTTP/REST")
+System_Ext(twilio, "Twilio SMS", "Lembretes por SMS (fallback)", "HTTP/REST")
+
+Rel(recepcionista, nginx, "Acessa o painel web", "HTTPS")
+Rel(profissional, nginx, "Acessa o painel web", "HTTPS")
+Rel(paciente, appPaciente, "Usa o app", "")
+Rel(appPaciente, phpApp, "Consome a API REST /api/v1", "HTTPS / JSON")
+Rel(nginx, phpApp, "Encaminha requisições", "HTTP")
+Rel(phpApp, postgres, "Lê e grava dados (tenant_id)", "PostgreSQL")
+Rel(phpApp, redis, "Fila, sessões, cache", "Redis")
+Rel(phpApp, s3, "Guarda e recupera anexos", "S3 / HTTPS")
+Rel(worker, redis, "Consome jobs da fila", "Redis")
+Rel(scheduler, phpApp, "Dispara tarefas agendadas", "Artisan schedule:run")
+Rel(phpApp, whatsapp, "Envia lembretes (WhatsApp)", "HTTPS")
+Rel(phpApp, twilio, "Envia lembretes (SMS)", "HTTPS")

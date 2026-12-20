@@ -1,0 +1,27 @@
+!include https://raw.githubusercontent.com/plantuml-office/C4-PlantUML/master/C4_Context.puml
+
+title Horalis — Contexto (C1)
+
+Person(recepcionista, "Recepcionista da clínica", "Usa o painel web para marcar, remarcar e cancelar consultas")
+Person(profissional, "Profissional da saúde", "Acompanha a agenda e o histórico de pacientes")
+Person(paciente, "Paciente", "Usa o app móvel para ver horários, marcar e cancelar consultas")
+
+System(horalis, "Horalis", "Monolito Laravel 10: painel web (Blade) + API REST /api/v1", "PHP 8.2, Laravel")
+
+System_Ext(appPaciente, "App do Paciente", "App móvel (fora deste repositório), cliente da API /api/v1", "React Native")
+
+System_Ext(whatsapp, "WhatsApp Cloud API (Meta)", "Envio de lembretes de consulta (canal principal)", "HTTP/REST")
+System_Ext(twilio, "Twilio SMS", "Fallback de envio de lembretes por SMS", "HTTP/REST")
+System_Ext(s3, "AWS S3", "Armazenamento de anexos com URL pré-assinada", "Objeto/S3")
+System_Ext(rds, "AWS RDS PostgreSQL", "Banco de dados único (schema public, multi-tenancy por tenant_id)", "PostgreSQL 16")
+System_Ext(redis, "AWS ElastiCache Redis", "Fila de jobs, sessões e cache", "Redis")
+
+Rel(recepcionista, horalis, "Acessa o painel web", "HTTPS")
+Rel(profissional, horalis, "Acessa o painel web", "HTTPS")
+Rel(paciente, appPaciente, "Usa o app", "")
+Rel(appPaciente, horalis, "Consome a API", "HTTPS / JSON")
+Rel(horalis, whatsapp, "Envia lembretes (WhatsApp)", "HTTPS")
+Rel(horalis, twilio, "Envia lembretes (SMS, fallback)", "HTTPS")
+Rel(horalis, s3, "Guarda e recupera anexos", "S3 / HTTPS")
+Rel(horalis, rds, "Lê e grava dados", "PostgreSQL")
+Rel(horalis, redis, "Fila, sessões, cache", "Redis")

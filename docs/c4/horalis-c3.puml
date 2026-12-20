@@ -1,0 +1,51 @@
+!include https://raw.githubusercontent.com/plantuml-office/C4-PlantUML/master/C4_Component.puml
+
+title Horalis — Componentes do container da aplicação (C3)
+
+Container_Boundary(phpApp, "Aplicação Laravel (PHP-FPM)") {
+
+    Component(webRoutes, "Rotas web (routes/web.php)", "Define as rotas do painel (agenda, pacientes, profissionais, anexos, auth)", "Laravel Routing")
+    Component(apiRoutes, "Rotas da API (routes/api.php)", "Define as rotas /api/v1 (auth, agendamentos, horários)", "Laravel Routing")
+
+    Component(webControllers, "Controladores web (App\\Http\\Controllers)", "Agenda, Agendamento, Anexo, Paciente, Profissional, ListaEspera, Auth", "PHP")
+    Component(apiControllers, "Controladores da API v1 (App\\Http\\Controllers\\Api\\V1)", "Auth, Agendamento, Horário", "PHP")
+
+    Component(bladeViews, "Views Blade (resources/views)", "Renderiza telas do painel no servidor", "Blade")
+
+    Component(tenantMiddleware, "Middleware IdentificarTenant", "Identifica o tenant do usuário/token e define o TenantContext", "PHP")
+    Component(tenantScope, "Escopo global TenantScope + BelongsToTenant", "Filtra consultas Eloquent por tenant_id e preenche na criação", "PHP")
+
+    Component(disponibilidade, "Serviço de Disponibilidade (App\\Agenda\\Disponibilidade)", "Calcula horários livres, conflitos e bloqueios", "PHP")
+    Component(armazenamentoAnexos, "Armazenamento de Anexos (App\\Anexos\\ArmazenamentoAnexos)", "Guarda anexos no S3 e gera URL pré-assinada (10 min)", "PHP")
+    Component(hashCpf, "HashCpf (App\\Criptografia\\HashCpf)", "Gera HMAC-SHA256 do CPF para busca", "PHP")
+
+    Component(models, "Modelos Eloquent (App\\Models)", "Tenant, User, Paciente, Profissional, Serviço, Agendamento, Anexo, Bloqueio, Disponibilidade, ListaEspera", "PHP / Eloquent")
+
+    Component(jobs, "Jobs (App\\Jobs)", "EnviarLembreteAgendamento (fila notificacoes)", "PHP / Laravel Queue")
+    Component(canalLembrete, "Interface CanalLembrete + FabricaDeCanais", "Interface de canais de lembrete e fábrica de instâncias", "PHP")
+    Component(canais, "Implementações de canais (App\\Lembretes\\Canais)", "WhatsAppCloud (Meta), SmsTwilio (Twilio), LogCanal (dev)", "PHP")
+    Component(canalFallback, "CanalComFallback", "Cadeia que tenta WhatsApp e cai para SMS", "PHP")
+
+    Component(eventsListeners, "Events e Listeners", "AgendamentoStatusAlterado → RegistrarMudancaDeStatus, AvisarListaEspera", "PHP")
+
+    Component(queue, "Conexão com fila Redis", "Enfileira e consome jobs (notificacoes, default)", "Redis / Laravel Queue")
+    Component(filesystem, "Disco S3 (filesystems)", "Acesso ao armazenamento de anexos", "S3 / Flysystem")
+}
+
+Rel(webRoutes, webControllers, "Encaminha para", "")
+Rel(apiRoutes, apiControllers, "Encaminha para", "")
+Rel(webControllers, bladeViews, "Renderiza", "")
+Rel(webControllers, tenantMiddleware, "Usa (middleware tenant)", "")
+Rel(apiControllers, tenantMiddleware, "Usa (middleware tenant)", "")
+Rel(webControllers, models, "Consulta/grava", "Eloquent")
+Rel(apiControllers, models, "Consulta/grava", "Eloquent")
+Rel(models, tenantScope, "Aplica escopo tenant_id", "")
+Rel(models, queue, "Dispara jobs/events", "")
+Rel(disponibilidade, models, "Consulta agendamentos/bloqueios", "")
+Rel(armazenamentoAnexos, filesystem, "Grava/ler arquivos", "S3")
+Rel(hashCpf, models, "Usado no cadastro de paciente", "")
+Rel(jobs, canalLembrete, "Envia por canal de lembrete", "")
+Rel(canalLembrete, canais, "Instancia WhatsApp/SMS/Log", "")
+Rel(canais, canalFallback, "Composto em cadeia de fallback", "")
+Rel(jobs, queue, "Consome/enfileira", "Redis")
+Rel(eventsListeners, models, "Ouve mudanças de Agendamento", "")
